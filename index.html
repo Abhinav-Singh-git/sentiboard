@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentiBoard | Analytics Core</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0b10;
+            --card-bg: rgba(23, 25, 35, 0.8);
+            --accent-color: #00f2ff;
+            --text-main: #e2e8f0;
+            --border-glow: rgba(0, 242, 255, 0.2);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(at 0% 0%, rgba(0, 242, 255, 0.05) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 260px;
+            background: rgba(5, 6, 10, 0.95);
+            border-right: 1px solid var(--border-glow);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.4rem;
+            color: var(--accent-color);
+            text-shadow: 0 0 15px var(--accent-color);
+            margin-bottom: 40px;
+        }
+
+        .nav-item {
+            font-size: 0.9rem;
+            color: #666;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 8px;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav-item.active { color: var(--accent-color); background: rgba(0, 242, 255, 0.05); }
+
+        /* Main Content Control */
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard UI Elements */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .full-width { grid-column: span 2; }
+
+        h3 {
+            margin: 0 0 20px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-color);
+        }
+
+        textarea {
+            width: 100%; height: 100px; background: rgba(0,0,0,0.4);
+            border: 1px solid #333; border-radius: 8px; color: #fff;
+            padding: 12px; box-sizing: border-box; font-family: inherit;
+        }
+
+        button {
+            width: 100%; margin-top: 15px; padding: 12px;
+            background: linear-gradient(90deg, #4f46e5, #06b6d4);
+            color: #fff; border: none; border-radius: 8px;
+            font-weight: bold; cursor: pointer;
+        }
+
+        .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 3rem; font-weight: bold; }
+        .chart-container { height: 300px; margin-top: 10px; }
+
+        /* Logs Styling */
+        .log-entry {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+            padding: 12px; border-bottom: 1px solid #1a1b23; display: flex; gap: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">SENTIBOARD_v1</div>
+        <div class="nav-item active" onclick="switchTab('dashboard', this)">◙ DASHBOARD</div>
+        <div class="nav-item" onclick="switchTab('logs', this)">◙ HISTORICAL LOGS</div>
+        <div class="nav-item" onclick="switchTab('api', this)">◙ API DOCS</div>
+        
+        <div style="margin-top: auto; font-size: 0.7rem; color: #444;">
+            <span style="color: #00ff88;">●</span> DB_STATUS: CONNECTED
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h3>Input Terminal</h3>
+                    <textarea id="txt" placeholder="Process new data..."></textarea>
+                    <button onclick="analyze()">RUN ANALYSIS</button>
+                </div>
+                <div class="card">
+                    <h3>Active Metrics</h3>
+                    <div id="lbl" style="color: #666; font-size: 0.8rem;">READY</div>
+                    <div id="score" class="stat-value">0.0</div>
+                </div>
+                <div class="card full-width">
+                    <h3>Temporal Sentiment Graph</h3>
+                    <div class="chart-container"><canvas id="mainChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="logs" class="tab-content">
+            <div class="card full-width">
+                <h3>Database Archive</h3>
+                <div id="logList">Loading history from Atlas...</div>
+            </div>
+        </div>
+
+        <div id="api" class="tab-content">
+            <div class="card full-width">
+                <h3>Technical Documentation</h3>
+                <p style="color: #888;">The SentiBoard API allows external systems to submit text for analysis.</p>
+                <div style="background: #000; padding: 20px; border-radius: 8px; font-family: 'JetBrains Mono'; color: #00f2ff; border-left: 4px solid var(--accent-color);">
+                    POST /analyze <br>
+                    { <br>
+                    &nbsp;&nbsp;"text": "System testing is successful" <br>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let myChart;
+        const ctx = document.getElementById('mainChart').getContext('2d');
+
+        // Tab Switching Logic
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+            if(tabId === 'logs') loadLogs();
+        }
+
+        // Initialize Chart
+        async function init() {
+            const res = await fetch('http://localhost:5000/history');
+            const data = await res.json();
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => new Date(d.date).toLocaleTimeString()),
+                    datasets: [{
+                        label: 'Score', data: data.map(d => d.score),
+                        borderColor: '#00f2ff', tension: 0.4, fill: true,
+                        backgroundColor: 'rgba(0, 242, 255, 0.05)'
+                    }]
+                },
+                options: { maintainAspectRatio: false, scales: { y: { min: -5, max: 5 } } }
+            });
+        }
+
+        // Analysis Logic
+        async function analyze() {
+            const text = document.getElementById('txt').value;
+            if(!text) return;
+            const res = await fetch('http://localhost:5000/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            });
+            const d = await res.json();
+            
+            // UI Update
+            document.getElementById('score').innerText = d.score;
+            document.getElementById('lbl').innerText = `RESULT: ${d.label}`;
+            document.getElementById('score').style.color = d.score > 0 ? '#00ff88' : (d.score < 0 ? '#ff4444' : '#fff');
+            
+            // Chart Update
+            myChart.data.labels.push(new Date(d.date).toLocaleTimeString());
+            myChart.data.datasets[0].data.push(d.score);
+            if(myChart.data.labels.length > 10) { myChart.data.labels.shift(); myChart.data.datasets[0].data.shift(); }
+            myChart.update();
+            document.getElementById('txt').value = '';
+        }
+
+        // Load logs from Atlas
+        async function loadLogs() {
+            const res = await fetch('http://localhost:5000/history');
+            const data = await res.json();
+            document.getElementById('logList').innerHTML = data.reverse().map(e => `
+                <div class="log-entry">
+                    <span style="color: #444;">[${new Date(e.date).toLocaleTimeString()}]</span>
+                    <span style="color: var(--accent-color); width: 80px;">${e.label}</span>
+                    <span style="color: #eee;">${e.text}</span>
+                </div>
+            `).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>
