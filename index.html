@@ -181,7 +181,7 @@
 
         // Initialize Chart
         async function init() {
-            const res = await fetch('http://localhost:5000/history');
+            const res = await fetch('https://sentiboard-backend.onrender.com');
             const data = await res.json();
             myChart = new Chart(ctx, {
                 type: 'line',
@@ -201,7 +201,7 @@
         async function analyze() {
             const text = document.getElementById('txt').value;
             if(!text) return;
-            const res = await fetch('http://localhost:5000/analyze', {
+            const res = await fetch('https://sentiboard-backend.onrender.com', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text })
@@ -223,7 +223,7 @@
 
         // Load logs from Atlas
         async function loadLogs() {
-            const res = await fetch('http://localhost:5000/history');
+            const res = await fetch('https://sentiboard-backend.onrender.com');
             const data = await res.json();
             document.getElementById('logList').innerHTML = data.reverse().map(e => `
                 <div class="log-entry">
