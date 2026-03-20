@@ -103,7 +103,6 @@
         .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 3rem; font-weight: bold; }
         .chart-container { height: 300px; margin-top: 10px; }
 
-        /* Logs Styling */
         .log-entry {
             font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
             padding: 12px; border-bottom: 1px solid #1a1b23; display: flex; gap: 15px;
@@ -181,7 +180,7 @@
 
         // Initialize Chart
         async function init() {
-            const res = await fetch('https://sentiboard-backend.onrender.com');
+            const res = await fetch('http://localhost:5000/history');
             const data = await res.json();
             myChart = new Chart(ctx, {
                 type: 'line',
@@ -201,7 +200,7 @@
         async function analyze() {
             const text = document.getElementById('txt').value;
             if(!text) return;
-            const res = await fetch('https://sentiboard-backend.onrender.com', {
+            const res = await fetch('http://localhost:5000/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text })
@@ -223,7 +222,7 @@
 
         // Load logs from Atlas
         async function loadLogs() {
-            const res = await fetch('https://sentiboard-backend.onrender.com');
+            const res = await fetch('http://localhost:5000/history');
             const data = await res.json();
             document.getElementById('logList').innerHTML = data.reverse().map(e => `
                 <div class="log-entry">
